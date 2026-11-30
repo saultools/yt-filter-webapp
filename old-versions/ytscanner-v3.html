@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart YouTube Playlist Scanner v3</title>
+    <style>
+        :root { --primary: #d32f2f; --dark: #212121; --light: #f5f5f5; --border: #e0e0e0; }
+        body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: var(--light); padding: 20px; max-width: 1400px; margin: 0 auto; color: var(--dark); }
+        
+        /* Controls */
+        .controls { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 30px; align-items: center; }
+        input { flex: 1; padding: 12px; border: 1px solid var(--border); border-radius: 6px; outline: none; font-size: 14px; min-width: 200px; }
+        input:focus { border-color: var(--primary); }
+        
+        button { background: var(--primary); color: white; border: none; padding: 12px 25px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: background 0.2s; white-space: nowrap; }
+        button:hover { background: #b71c1c; }
+        button:disabled { background: #bdbdbd; cursor: not-allowed; }
+
+        /* Status & Filter Bar */
+        .status-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: #616161; font-size: 0.9rem; }
+        .reset-link { color: var(--primary); cursor: pointer; text-decoration: underline; display: none; }
+
+        /* Categorized Sections */
+        .category-section { margin-bottom: 50px; background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.03); }
+        .category-header { border-bottom: 2px solid var(--light); padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .category-title { margin: 0; font-size: 1.4rem; color: #333; display: flex; align-items: center; gap: 10px; }
+        .category-count { background: #eee; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; color: #666; }
+        
+        /* Video Grid */
+        .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; }
+        
+        /* Video Card */
+        .card { background: white; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; transition: all 0.3s ease; position: relative; display: flex; flex-direction: column; }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 10px 15px rgba(0,0,0,0.08); }
+        .card.hidden { display: none; } /* Hides the card */
+
+        .thumb-container { position: relative; padding-top: 56.25%; display: block; }
+        .thumb-img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+        .duration-badge { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.8); color: white; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        
+        /* Watched Checkbox Overlay */
+        .watched-overlay { 
+            position: absolute; top: 10px; right: 10px; z-index: 10; 
+            background: rgba(255,255,255,0.9); border-radius: 4px; 
+            padding: 5px 8px; display: flex; align-items: center; gap: 5px; 
+            font-size: 12px; font-weight: bold; color: #555; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2); cursor: pointer;
+        }
+        .watched-overlay:hover { background: white; color: var(--primary); }
+        .watched-overlay input { min-width: auto; width: auto; margin: 0; cursor: pointer; }
+
+        .card-body { padding: 15px; flex-grow: 1; display: flex; flex-direction: column; }
+        .card-title { font-weight: 600; margin-bottom: 6px; font-size: 0.95rem; line-height: 1.4; color: #000; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        
+        .channel-name { font-size: 0.85rem; color: #d32f2f; font-weight: 600; margin-bottom: 10px; }
+        
+        .meta-row { display: flex; justify-content: space-between; font-size: 0.75rem; color: #757575; margin-top: auto; border-top: 1px solid #f0f0f0; padding-top: 10px; }
+        .tag { font-size: 0.7rem; padding: 2px 6px; background: #eceff1; color: #455a64; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <input type="text" id="apiKey" placeholder="YouTube API Key">
+        <input type="text" id="playlistId" placeholder="Playlist ID (e.g., PL1234...)">
+        <button id="scanBtn" onclick="startScan()">Scan Playlist</button>
+    </div>
+
+    <div class="status-bar">
+        <span id="status">Ready to scan.</span>
+        <span class="reset-link" onclick="location.reload()">Reset All Hidden Videos</span>
+    </div>
+
+    <div id="results"></div>
+
+    <script>
+        // --- SMART SUBJECT DICTIONARY ---
+        // The scanner checks these keywords in order. If matched, that becomes the category.
+        const SUBJECT_RULES = [
+            { name: "Programming & Code", keywords: ["python", "javascript", "html", "css", "java ", "c++", "rust ", "golang", "web dev", "coding", "software", "api", "tutorial"] },
+            { name: "Data & AI", keywords: ["machine learning", "neural", "ai ", "gpt", "llm", "data science", "statistics", "analytics", "excel"] },
+            { name: "Finance & Crypto", keywords: ["stock", "market", "invest", "bitcoin", "crypto", "finance", "money", "wealth", "trading"] },
+            { name: "Gaming", keywords: ["gameplay", "walkthrough", "speedrun", "minecraft", "roblox", "fortnite", "valorant", "lets play", "boss fight", "steam"] },
+            { name: "Music", keywords: ["official video", "lyrics", "cover", "album", "concert", "live", "remix", "feat.", "mv"] },
+            { name: "Fitness & Health", keywords: ["workout", "yoga", "exercise", "muscle", "gym", "fitness", "health", "diet", "nutrition"] },
+            { name: "Cooking & Food", keywords: ["recipe", "cook", "street food", "taste test", "mukbang", "baking", "kitchen"] },
+            { name: "Tech Reviews", keywords: ["unboxing", "review", "iphone", "samsung", "macbook", "gadget", "specs", "camera test"] },
+            { name: "Podcasts & Talk", keywords: ["podcast", "interview", "conversation", "episode"] }
+        ];
+
+        // Standard YouTube Category fallback
+        const YOUTUBE_CATEGORIES = {
+            1: 'Film', 2: 'Autos', 10: 'Music', 15: 'Animals', 17: 'Sports', 
+            19: 'Travel', 20: 'Gaming', 22: 'Blogs', 23: 'Comedy', 24: 'Entertainment', 
+            25: 'News', 26: 'How-to', 27: 'Education', 28: 'Tech', 29: 'Nonprofits'
+        };
+
+        let GLOBAL_VIDEOS = [];
+
+        // Load API Key on startup
+        window.onload = () => {
+            const savedKey = localStorage.getItem('yt_api_key');
+            if (savedKey) document.getElementById('apiKey').value = savedKey;
+        };
+
+        async function startScan() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const playlistId = document.getElementById('playlistId').value.trim();
+            const statusDiv = document.getElementById('status');
+            const scanBtn = document.getElementById('scanBtn');
+
+            if (!apiKey || !playlistId) return alert("Please enter API Key and Playlist ID");
+            localStorage.setItem('yt_api_key', apiKey);
+
+            scanBtn.disabled = true;
+            statusDiv.innerText = 'Scanning...';
+            document.querySelector('.reset-link').style.display = 'block';
+            document.getElementById('results').innerHTML = '';
+
+            try {
+                // 1. Fetch All Video IDs (Pagination)
+                let videoIds = [];
+                let nextPageToken = '';
+                
+                do {
+                    statusDiv.innerText = `Fetching list... (${videoIds.length} found)`;
+                    const plUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${playlistId}&key=${apiKey}&pageToken=${nextPageToken}`;
+                    const response = await fetch(plUrl);
+                    const data = await response.json();
+                    if (data.error) throw new Error(data.error.message);
+
+                    data.items.forEach(item => videoIds.push(item.snippet.resourceId.videoId));
+                    nextPageToken = data.nextPageToken;
+                } while (nextPageToken);
+
+                // 2. Fetch Details
+                statusDiv.innerText = `Analyzing ${videoIds.length} videos...`;
+                const allDetails = [];
+                
+                // Batch requests (50 at a time)
+                for (let i = 0; i < videoIds.length; i += 50) {
+                    const chunk = videoIds.slice(i, i + 50).join(',');
+                    const vidUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${chunk}&key=${apiKey}`;
+                    const res = await fetch(vidUrl);
+                    const data = await res.json();
+                    if (data.items) allDetails.push(...data.items);
+                }
+
+                // 3. Process & Categorize
+                GLOBAL_VIDEOS = allDetails.map(processVideo);
+                
+                // 4. Sort and Render
+                renderCategorized(GLOBAL_VIDEOS);
+                statusDiv.innerText = `Done! Found ${GLOBAL_VIDEOS.length} videos.`;
+                scanBtn.disabled = false;
+
+            } catch (error) {
+                statusDiv.innerHTML = `<span style="color:red">Error: ${error.message}</span>`;
+                scanBtn.disabled = false;
+            }
+        }
+
+        function processVideo(video) {
+            const s = video.snippet;
+            const text = (s.title + " " + s.description).toLowerCase();
+            const duration = parseDuration(video.contentDetails.duration);
+            
+            // --- SMART CATEGORIZATION ---
+            let category = null;
+
+            // Check Subject Dictionary first
+            for (const rule of SUBJECT_RULES) {
+                if (rule.keywords.some(k => text.includes(k))) {
+                    category = rule.name;
+                    break;
+                }
+            }
+
+            // Fallback to YouTube ID
+            if (!category) {
+                category = YOUTUBE_CATEGORIES[s.categoryId] || 'Other';
+            }
+
+            return {
+                id: video.id,
+                title: s.title,
+                thumb: s.thumbnails.medium ? s.thumbnails.medium.url : '',
+                channel: s.channelTitle,
+                views: parseInt(video.statistics.viewCount) || 0,
+                durationStr: formatDuration(duration),
+                category: category,
+                link: `https://www.youtube.com/watch?v=${video.id}`
+            };
+        }
+
+        function renderCategorized(videos) {
+            const container = document.getElementById('results');
+            container.innerHTML = '';
+
+            // Group by Category
+            const buckets = {};
+            videos.forEach(v => {
+                if (!buckets[v.category]) buckets[v.category] = [];
+                buckets[v.category].push(v);
+            });
+
+            // Sort Categories Alphabetically
+            const sortedCategories = Object.keys(buckets).sort();
+
+            sortedCategories.forEach(catName => {
+                const section = document.createElement('div');
+                section.className = 'category-section';
+                
+                // --- SECONDARY SORT: By Creator Name ---
+                const categoryVideos = buckets[catName].sort((a, b) => {
+                    return a.channel.localeCompare(b.channel);
+                });
+
+                let html = `
+                    <div class="category-header">
+                        <h2 class="category-title">${catName}</h2>
+                        <span class="category-count">${categoryVideos.length}</span>
+                    </div>
+                    <div class="video-grid">
+                `;
+
+                categoryVideos.forEach(vid => {
+                    html += `
+                        <div class="card" id="card-${vid.id}">
+                            <div class="watched-overlay" onclick="hideVideo('${vid.id}')">
+                                <input type="checkbox" title="Mark as watched"> Hide
+                            </div>
+                            <a href="${vid.link}" target="_blank" class="thumb-container">
+                                <img src="${vid.thumb}" class="thumb-img" loading="lazy">
+                                <span class="duration-badge">${vid.durationStr}</span>
+                            </a>
+                            <div class="card-body">
+                                <div class="card-title" title="${vid.title}">${vid.title}</div>
+                                <div class="channel-name">${vid.channel}</div>
+                                <div class="meta-row">
+                                    <span>${vid.views.toLocaleString()} views</span>
+                                    <span class="tag">${vid.category}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += `</div>`;
+                section.innerHTML = html;
+                container.appendChild(section);
+            });
+        }
+
+        function hideVideo(id) {
+            const card = document.getElementById(`card-${id}`);
+            if (card) {
+                // Apply a fade out effect before hiding
+                card.style.opacity = '0';
+                setTimeout(() => {
+                    card.classList.add('hidden');
+                }, 300); // Wait for transition
+            }
+        }
+
+        // --- TIME UTILS ---
+        function parseDuration(d) {
+            const m = d.match(/PT(\d+H)?(\d+M)?(\d+S)?/);
+            if (!m) return 0;
+            return (parseInt(m[1]||0)*3600) + (parseInt(m[2]||0)*60) + parseInt(m[3]||0);
+        }
+
+        function formatDuration(s) {
+            if(s === 0) return "Live";
+            const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sec = s%60;
+            return (h>0 ? `${h}:${m.toString().padStart(2,'0')}:` : `${m}:`) + sec.toString().padStart(2,'0');
+        }
+
+    </script>
+</body>
+</html>
