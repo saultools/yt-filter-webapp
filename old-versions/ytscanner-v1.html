@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Playlist Scanner</title>
+    <style>
+        :root { --primary: #ff0000; --dark: #333; --light: #f4f4f4; }
+        body { font-family: sans-serif; background: var(--light); padding: 20px; max-width: 1200px; margin: 0 auto; }
+        
+        /* Input Section */
+        .controls { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); display: flex; gap: 10px; margin-bottom: 30px; }
+        input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #cc0000; }
+
+        /* Categorized Sections */
+        .category-section { margin-bottom: 40px; }
+        .category-title { border-bottom: 2px solid var(--dark); padding-bottom: 10px; margin-bottom: 20px; font-size: 1.5rem; color: var(--dark); }
+        
+        /* Video Grid */
+        .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        
+        /* Video Card */
+        .card { background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.1); transition: transform 0.2s; }
+        .card:hover { transform: translateY(-5px); }
+        .card img { width: 100%; height: 180px; object-fit: cover; }
+        .card-body { padding: 15px; }
+        .card-title { font-weight: bold; margin-bottom: 10px; font-size: 1rem; color: #222; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+        .tag { font-size: 0.75rem; padding: 3px 8px; border-radius: 12px; background: #eee; color: #555; }
+        .tag.type { background: #e3f2fd; color: #1565c0; } /* Blue for type */
+        
+        .stats { font-size: 0.8rem; color: #777; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <input type="text" id="apiKey" placeholder="Enter your YouTube API Key here">
+        <input type="text" id="playlistId" placeholder="Enter Playlist ID (e.g., PL1234...)">
+        <button onclick="startScan()">Scan Playlist</button>
+    </div>
+
+    <div id="results"></div>
+
+    <script>
+        // Mapping YouTube Category IDs to readable names
+        const YOUTUBE_CATEGORIES = {
+            1:  'Film & Animation', 2: 'Autos & Vehicles', 10: 'Music', 15: 'Pets & Animals',
+            17: 'Sports', 19: 'Travel & Events', 20: 'Gaming', 22: 'People & Blogs',
+            23: 'Comedy', 24: 'Entertainment', 25: 'News & Politics', 26: 'Howto & Style',
+            27: 'Education', 28: 'Science & Technology', 29: 'Nonprofits & Activism'
+        };
+
+        async function startScan() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const playlistId = document.getElementById('playlistId').value.trim();
+            const resultsDiv = document.getElementById('results');
+
+            if (!apiKey || !playlistId) {
+                alert("Please enter both an API Key and a Playlist ID");
+                return;
+            }
+
+            resultsDiv.innerHTML = '<p>Scanning...</p>';
+
+            try {
+                // 1. Fetch Playlist Items (to get Video IDs)
+                const plUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${playlistId}&key=${apiKey}`;
+                const plRes = await fetch(plUrl);
+                const plData = await plRes.json();
+
+                if (plData.error) throw new Error(plData.error.message);
+
+                const videoIds = plData.items.map(item => item.snippet.resourceId.videoId).join(',');
+
+                // 2. Fetch Video Details (to get Tags, Categories, Content)
+                const vidUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${videoIds}&key=${apiKey}`;
+                const vidRes = await fetch(vidUrl);
+                const vidData = await vidRes.json();
+
+                // 3. Process and Categorize
+                const categorized = processVideos(vidData.items);
+                
+                // 4. Render
+                renderResults(categorized);
+
+            } catch (error) {
+                resultsDiv.innerHTML = `<p style="color:red">Error: ${error.message}</p>`;
+            }
+        }
+
+        function processVideos(videos) {
+            const buckets = {};
+
+            videos.forEach(video => {
+                const snippet = video.snippet;
+                
+                // --- CATEGORIZATION LOGIC ---
+                // 1. Primary Category: Use YouTube's built-in ID
+                const catId = snippet.categoryId;
+                const ytCategory = YOUTUBE_CATEGORIES[catId] || 'Other';
+
+                // 2. Secondary Logic: Check title/tags for specific types
+                const text = (snippet.title + snippet.description).toLowerCase();
+                let subType = "General";
+                
+                if (text.includes("tutorial") || text.includes("how to") || text.includes("guide")) subType = "Tutorial";
+                else if (text.includes("review") || text.includes("unboxing")) subType = "Review";
+                else if (text.includes("gameplay") || text.includes("walkthrough")) subType = "Gameplay";
+                else if (text.includes("podcast") || text.includes("interview")) subType = "Interview/Podcast";
+                else if (text.includes("live") || text.includes("stream")) subType = "Live Stream";
+
+                // Group by the YouTube Category
+                if (!buckets[ytCategory]) buckets[ytCategory] = [];
+                
+                buckets[ytCategory].push({
+                    title: snippet.title,
+                    thumb: snippet.thumbnails.medium ? snippet.thumbnails.medium.url : '',
+                    channel: snippet.channelTitle,
+                    subType: subType,
+                    views: Number(video.statistics.viewCount).toLocaleString(),
+                    link: `https://www.youtube.com/watch?v=${video.id}`
+                });
+            });
+
+            return buckets;
+        }
+
+        function renderResults(buckets) {
+            const container = document.getElementById('results');
+            container.innerHTML = '';
+
+            // Sort categories alphabetically
+            Object.keys(buckets).sort().forEach(categoryName => {
+                const section = document.createElement('div');
+                section.className = 'category-section';
+
+                // Section Title
+                section.innerHTML = `<h2 class="category-title">${categoryName} <span style="font-size:0.8rem; color:#666">(${buckets[categoryName].length} videos)</span></h2>`;
+                
+                // Grid
+                const grid = document.createElement('div');
+                grid.className = 'video-grid';
+
+                buckets[categoryName].forEach(vid => {
+                    grid.innerHTML += `
+                        <div class="card">
+                            <a href="${vid.link}" target="_blank">
+                                <img src="${vid.thumb}" alt="Thumbnail">
+                            </a>
+                            <div class="card-body">
+                                <div class="card-title">${vid.title}</div>
+                                <div class="stats">${vid.channel} • ${vid.views} views</div>
+                                <div class="tags">
+                                    <span class="tag type">${vid.subType}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                section.appendChild(grid);
+                container.appendChild(section);
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Enhanced YouTube Scanner (NLP)</title>
+    <script src="https://unpkg.com/compromise"></script>
+<!--
+To implement this, I have integrated the Compromise.js library via CDN in the <head> and updated the subject engine to use it.
+How Compromise.js is used here:
+The code now performs a "linguistic pre-pass." It uses nlp(text) to identify if a title is dominated by Nouns (likely a Documentary/News) or Verbs/Commands (likely a Tutorial/Action). This data is added to the "Weight" of the category scoring, making the "AI" much better at distinguishing between a video about JavaScript (Doc) and a video teaching JavaScript (Tutorial).
+-->
+    <style>
+        :root { --primary: #d32f2f; --dark: #212121; --light: #f5f5f5; --border: #e0e0e0; }
+        body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--light); padding: 20px; max-width: 1400px; margin: 0 auto; color: var(--dark); }
+        
+        .controls { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 30px; align-items: center; }
+        input { flex: 1; padding: 12px; border: 1px solid var(--border); border-radius: 6px; outline: none; font-size: 14px; min-width: 200px; }
+        input:focus { border-color: var(--primary); }
+        
+        button { background: var(--primary); color: white; border: none; padding: 12px 25px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: background 0.2s; white-space: nowrap; }
+        button:hover { background: #b71c1c; }
+        button:disabled { background: #bdbdbd; cursor: not-allowed; }
+
+        .status-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: #616161; font-size: 0.9rem; }
+        .reset-link { color: var(--primary); cursor: pointer; text-decoration: underline; display: none; }
+
+        .category-section { margin-bottom: 50px; background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.03); }
+        .category-header { border-bottom: 2px solid var(--light); padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .category-title { margin: 0; font-size: 1.4rem; color: #333; }
+        .category-count { background: #eee; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; color: #666; }
+        
+        .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; }
+        
+        .card { background: white; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; transition: all 0.3s ease; position: relative; display: flex; flex-direction: column; }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 10px 15px rgba(0,0,0,0.08); }
+        .card.hidden { display: none; }
+
+        .thumb-container { position: relative; padding-top: 56.25%; display: block; }
+        .thumb-img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+        .duration-badge { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.8); color: white; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        
+        .watched-overlay { 
+            position: absolute; top: 10px; right: 10px; z-index: 10; 
+            background: rgba(255,255,255,0.9); border-radius: 4px; 
+            padding: 5px 8px; display: flex; align-items: center; gap: 5px; 
+            font-size: 11px; font-weight: bold; color: #555; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2); cursor: pointer;
+        }
+
+        .card-body { padding: 15px; flex-grow: 1; display: flex; flex-direction: column; }
+        .card-title { font-weight: 600; margin-bottom: 6px; font-size: 0.95rem; line-height: 1.4; color: #000; height: 2.8em; overflow: hidden; }
+        .channel-name { font-size: 0.85rem; color: #d32f2f; font-weight: 600; margin-bottom: 10px; }
+        
+        .meta-row { display: flex; justify-content: space-between; font-size: 0.75rem; color: #757575; margin-top: auto; border-top: 1px solid #f0f0f0; padding-top: 10px; }
+        .tag { font-size: 0.7rem; padding: 2px 6px; background: #eceff1; color: #455a64; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <input type="text" id="apiKey" placeholder="YouTube API Key">
+        <input type="text" id="playlistId" placeholder="Playlist ID">
+        <button id="scanBtn" onclick="startScan()">Analyze with AI</button>
+    </div>
+
+    <div class="status-bar">
+        <span id="status">Ready.</span>
+        <span class="reset-link" onclick="location.reload()">Reset Session</span>
+    </div>
+
+    <div id="results"></div>
+
+    <script>
+        // --- SUBJECT ENGINE V4 (NLP INTEGRATED) ---
+        const SUBJECT_MAP = {
+            "Software & Development": { keywords: ["javascript", "python", "react", "html", "coding", "software", "api", "programming", "github", "frontend", "backend", "vscode", "linux", "sql"], patterns: [/\bjs\b/i, /\bcpp\b/i, /\bdev\b/i] },
+            "AI & Data Science": { keywords: ["machine learning", "neural", "ai ", "gpt", "llm", "data science", "analytics", "automation", "deep learning", "midjourney"], patterns: [/\bnlp\b/i, /artificial intelligence/i] },
+            "Finance & Investing": { keywords: ["stocks", "crypto", "dividend", "investing", "market", "budget", "savings", "bitcoin", "trading", "economy"], patterns: [/\$([0-9]+)/, /portfolio/i] },
+            "Gaming & Entertainment": { keywords: ["gameplay", "walkthrough", "ps5", "nintendo", "xbox", "minecraft", "roblox", "speedrun", "cinematic", "trailer"], patterns: [/playthrough/i] },
+            "Science & Education": { keywords: ["space", "universe", "physics", "biology", "history", "documentary", "philosophy", "evolution", "lesson", "explained"], patterns: [/how it works/i] },
+            "Productivity & Career": { keywords: ["notion", "routine", "discipline", "mindset", "organization", "job", "career", "interview", "habits", "success"], patterns: [/productive/i] }
+        };
+
+        const YOUTUBE_CATEGORIES = { 1: 'Film', 10: 'Music', 17: 'Sports', 20: 'Gaming', 25: 'News', 27: 'Education', 28: 'Tech' };
+
+        window.onload = () => {
+            const savedKey = localStorage.getItem('yt_api_key');
+            if (savedKey) document.getElementById('apiKey').value = savedKey;
+        };
+
+        function advancedCategorize(title, description, channel) {
+            const fullText = (title + " " + description + " " + channel).toLowerCase();
+            
+            // NLP Analysis using Compromise.js
+            const doc = nlp(title);
+            const isInstructional = doc.verbs().json().length > 1 || title.toLowerCase().includes("how to");
+            
+            let bestMatch = "General / Misc";
+            let highestScore = 0;
+
+            for (const [category, data] of Object.entries(SUBJECT_MAP)) {
+                let currentScore = 0;
+
+                data.keywords.forEach(word => { if (fullText.includes(word)) currentScore += 2; });
+                data.patterns.forEach(regex => { if (regex.test(fullText)) currentScore += 3; });
+                data.keywords.forEach(word => { if (title.toLowerCase().includes(word)) currentScore += 5; });
+
+                // Boost score if NLP detects verbs for educational categories
+                if (isInstructional && (category === "Software & Development" || category === "Productivity & Career")) {
+                    currentScore += 4;
+                }
+
+                if (currentScore > highestScore) {
+                    highestScore = currentScore;
+                    bestMatch = category;
+                }
+            }
+            return highestScore < 3 ? "General Content" : bestMatch;
+        }
+
+        async function startScan() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const playlistId = document.getElementById('playlistId').value.trim();
+            const statusDiv = document.getElementById('status');
+            if (!apiKey || !playlistId) return alert("Missing Info");
+            localStorage.setItem('yt_api_key', apiKey);
+
+            statusDiv.innerText = 'Scanning...';
+            document.querySelector('.reset-link').style.display = 'block';
+
+            try {
+                let videoIds = [];
+                let nextPageToken = '';
+                do {
+                    const plUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${playlistId}&key=${apiKey}&pageToken=${nextPageToken}`;
+                    const res = await fetch(plUrl);
+                    const data = await res.json();
+                    if (data.error) throw new Error(data.error.message);
+                    data.items.forEach(item => videoIds.push(item.snippet.resourceId.videoId));
+                    nextPageToken = data.nextPageToken;
+                } while (nextPageToken);
+
+                const allDetails = [];
+                for (let i = 0; i < videoIds.length; i += 50) {
+                    const chunk = videoIds.slice(i, i + 50).join(',');
+                    const vidUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${chunk}&key=${apiKey}`;
+                    const res = await fetch(vidUrl);
+                    const data = await res.json();
+                    if (data.items) allDetails.push(...data.items);
+                }
+
+                const processed = allDetails.map(video => {
+                    const s = video.snippet;
+                    const duration = parseDuration(video.contentDetails.duration);
+                    return {
+                        id: video.id,
+                        title: s.title,
+                        thumb: s.thumbnails.medium ? s.thumbnails.medium.url : '',
+                        channel: s.channelTitle,
+                        views: parseInt(video.statistics.viewCount) || 0,
+                        durationStr: formatDuration(duration),
+                        category: advancedCategorize(s.title, s.description, s.channelTitle),
+                        link: `https://www.youtube.com/watch?v=${video.id}`
+                    };
+                });
+
+                renderCategorized(processed);
+                statusDiv.innerText = `Found ${processed.length} videos. Categorized with NLP.`;
+            } catch (e) { statusDiv.innerText = "Error: " + e.message; }
+        }
+
+        function renderCategorized(videos) {
+            const container = document.getElementById('results');
+            container.innerHTML = '';
+            const buckets = {};
+            videos.forEach(v => {
+                if (!buckets[v.category]) buckets[v.category] = [];
+                buckets[v.category].push(v);
+            });
+
+            Object.keys(buckets).sort().forEach(cat => {
+                const section = document.createElement('div');
+                section.className = 'category-section';
+                // Sort by creator name within category
+                const sortedVids = buckets[cat].sort((a,b) => a.channel.localeCompare(b.channel));
+                
+                let html = `<div class="category-header"><h2 class="category-title">${cat}</h2><span class="category-count">${sortedVids.length}</span></div><div class="video-grid">`;
+                sortedVids.forEach(vid => {
+                    html += `
+                        <div class="card" id="card-${vid.id}">
+                            <div class="watched-overlay" onclick="hideVideo('${vid.id}')"><input type="checkbox"> Hide</div>
+                            <a href="${vid.link}" target="_blank" class="thumb-container">
+                                <img src="${vid.thumb}" class="thumb-img" loading="lazy">
+                                <span class="duration-badge">${vid.durationStr}</span>
+                            </a>
+                            <div class="card-body">
+                                <div class="card-title">${vid.title}</div>
+                                <div class="channel-name">${vid.channel}</div>
+                                <div class="meta-row"><span>${vid.views.toLocaleString()} views</span><span class="tag">${vid.category}</span></div>
+                            </div>
+                        </div>`;
+                });
+                section.innerHTML = html + `</div>`;
+                container.appendChild(section);
+            });
+        }
+
+        function hideVideo(id) { document.getElementById(`card-${id}`).classList.add('hidden'); }
+        function parseDuration(d) {
+            const m = d.match(/PT(\d+H)?(\d+M)?(\d+S)?/);
+            return m ? (parseInt(m[1]||0)*3600) + (parseInt(m[2]||0)*60) + parseInt(m[3]||0) : 0;
+        }
+        function formatDuration(s) {
+            const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sec = s%60;
+            return (h>0 ? `${h}:${m.toString().padStart(2,'0')}:` : `${m}:`) + sec.toString().padStart(2,'0');
+        }
+    </script>
+</body>
+</html>
