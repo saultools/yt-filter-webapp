@@ -9,3 +9,6 @@ Se encarga de preparar el backend y las conexiones a la api de YT.
 ## Aarón
 Se encarga de frontend (diseño de la interfaz)
 recurso sugerido [penpot](https://penpot.app/). 
+
+# Notas
+API key de YT - AIzaSyA26ABdG9hIRdylP9uylaE80YNzjuTsiTE
