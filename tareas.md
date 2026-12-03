@@ -8,9 +8,10 @@
 
 
 ## Aarón
--[x] Se encarga de frontend (diseño de la interfaz)
+-[x] Se encarga de frontend (diseño de la interfaz) \
 -[ ] Interfaz datos vacios streamlit basada en la ref
-recurso sugerido [penpot](https://penpot.app/). 
 
 # Notas
-API key de YT - AIzaSyA26ABdG9hIRdylP9uylaE80YNzjuTsiTE
+-API key de YT - AIzaSyA26ABdG9hIRdylP9uylaE80YNzjuTsiTE
+-recurso sugerido [penpot](https://penpot.app/). 
+
