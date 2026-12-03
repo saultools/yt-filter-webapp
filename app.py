@@ -33,7 +33,7 @@ if submitted:
         except Exception as e:
             st.error(f"No se pudo cargar la lista de reproducción: {e}")
 
-playlist = st.session_state.get("Lista de repoducción")
+playlist = st.session_state.get("Lista de reproducción")
 
 if not playlist or not playlist.get("items"):
     st.info("Pega un enlace de lista de reproducción pública arriba para empezar.")
