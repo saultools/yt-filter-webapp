@@ -9,7 +9,7 @@
 
 ## Aarón
 -[x] Se encarga de frontend (diseño de la interfaz) \
--[ ] Interfaz datos vacios streamlit basada en la ref
+-[x] Interfaz datos vacios streamlit basada en la ref
 
 # Notas
 -API key de YT - AIzaSyA26ABdG9hIRdylP9uylaE80YNzjuTsiTE
