@@ -23,7 +23,7 @@ La siguiente sección PONER AQUI COMO FUNCIONAN LOS GRAFICOS DE MATPLOTLIB
 Playlists IDs para hacer pruebas:
 1. Tecnología: PLI7DzplO2FYRE_nlVRJkeEEmc5yQtjurU
 2. Cocina y comida: PLI7DzplO2FYSeJbTuwcZSZa-Q_lSgpg1d
-3. [playlist musical](Aaron pon el enlace aqui)
+3. [PARA PRUeBAS ESTA](https://www.youtube.com/watch?v=bzDxa9da_Fk&list=PLLU_IzzSGosPOK5vv3DkxgXKDOY6On82u)
 
 Alguna documentación de librerías usadas:
 - [Deepwiki python-youtube](https://deepwiki.com/sns-sdks/python-youtube/1.1-getting-started)
