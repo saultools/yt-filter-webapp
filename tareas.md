@@ -1,6 +1,6 @@
 # Tareas conjuntas
 - [x] Se iniciará un repositorio de github compartido, con acceso por terminal y visual studio al remoto.
-- [ ] Escribir un readme decente!
+- [x] Escribir un readme decente!
 
 ## Saúl
 - [ ] Se hará un diagrama de funcionalidad antes de escribir código

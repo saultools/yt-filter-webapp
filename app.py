@@ -1,27 +1,52 @@
+#-----------importaciones----------
 import streamlit as st
 import pandas as pd
 import plotly.express as px
 import funciones as fun
 
-#configuracion
-st.set_page_config(layout="wide")
+#-----------configuración-----------
+st.set_page_config(
+    page_title="Youtube Filter",
+    layout="wide")
 
-# ---------- UI ----------
-PLACEHOLDER_TITLES = {"Eliminar video", "Video privado"}
-st.set_page_config(page_title="Youtube filter", layout="wide")
+PLACEHOLDER_TITLES = {"Eliminar video",
+                      "Video privado"
+}
+
+#-----------cabezera-----------
 st.title("Youtube Filter")
+
+st.caption(
+    "Analiza, organiza y categoriza vídeos de tus playlists favoritas de YouTube."
+)
+#-----------formulario carga playlist-----------
 
 api_key = st.secrets.get("YOUTUBE_API_KEY", "")
 if not api_key:
     st.error("Configura YOUTUBE_API_KEY en .streamlit/secrets.toml para usar esta aplicación.")
     st.stop()
 
+st.subheader("Cargar playlist")
+
 with st.form("playlist_form"):
-    link = st.text_input(
-        "Link de la lista de reproducción",
-        placeholder="https://www.youtube.com/playlist?list=PLxxxxxxxx",
-    )
-    submitted = st.form_submit_button("Cargar lista de reproducción")
+    col1, col2 = st.columns([5,1])
+    
+    with col1:
+        link = st.text_input(
+            "URL de la playlist",
+            placeholder="https://www.youtube.com/playlist?list=PLxxxxxxxx",
+            label_visibility="collapsed"
+        )
+    
+    with col2:
+        submitted = st.form_submit_button(
+            "Escanear",
+            use_container_width=True
+        )
+
+# variables necesearias para todo el código de abajo
+
+#-----------extraer ID-----------
 
 if submitted:
     playlist_id = fun.extract_playlist_id(link)
@@ -42,28 +67,82 @@ else:
     st.title("Saul ponme la funcion de titulo de playlist aqui")
 
     items = playlist["items"]
-    df = fun.normalize(items)
+    cuadricula_df = fun.normalize(items)
 
     # st.download_button("Download raw JSON",data=json.dumps(playlist, indent=2, ensure_ascii=False),file_name=f"{playlist['playlistId']}.json",mime="application/json",   )
 
     col1, col2 = st.columns([3, 1])
     query = col1.text_input("Buscar títulos")
+    
     hide_placeholders = col2.checkbox("esconder /privado", value=True)
 
     if hide_placeholders:
-        df = df[~df["title"].isin(PLACEHOLDER_TITLES)]
+        cuadricula_df = cuadricula_df[~cuadricula_df["title"].isin(PLACEHOLDER_TITLES)]
     if query:
-        df = df[df["title"].str.contains(query, case=False, na=False)]
+        cuadricula_df = cuadricula_df[cuadricula_df["title"].str.contains(query, case=False, na=False)]
 
-    st.caption(f"{len(df)} de {len(items)} videos")
-    st.dataframe(
-        df,
-        hide_index=True,
-        use_container_width=True,
-        column_config={
-            "thumbnail": st.column_config.ImageColumn("Thumb", width="small"),
-            "url": st.column_config.LinkColumn("Link", display_text="Watch"),
-            "position": st.column_config.NumberColumn("#", width="small"),
-        },
-    )
+    #st.caption(f"Posición: {int(position) + 1}")
+   # st.caption(f"Posición: {int(position)} + 1")
     
+    #-----------tarjetas de videos-----------
+
+    st.subheader("Vídeos de la playlist")
+
+    #número de columnas de la galería
+
+    NUM_COLUMNS = 4
+
+    #divición de los videos en filas
+    for start in range(0, len(cuadricula_df), NUM_COLUMNS):
+            
+        #cuatro columnas
+        cols = st.columns(NUM_COLUMNS)
+        
+        #videos correspondientes a esa fila
+        videos_row = cuadricula_df.iloc[start:start + NUM_COLUMNS]
+        for col, (_, video) in zip(cols, videos_row.iterrows()):
+            with col:
+                #tarjeta de vídeo
+                with st.container(border=True):
+                #miniatura
+                    thumbnail = video.get("thumbnail")
+                    if pd.notna(thumbnail) and thumbnail:
+                        st.image(
+                            thumbnail,
+                            use_container_width=True
+                        )
+                    else:
+                        st.caption("Miniatura no disponible")
+                    #título
+                    title = video.get("title", "Sin título")
+                    st.write(f"**{title}**")
+                    #posición playlist
+                    position = video.get("position")
+                    if pd.notna(position):
+                        st.caption(f"Posición: {int(position)} + 1")
+                    #información adicional
+                    channel = video.get("channelTitle")
+                    duration = video.get("duration")
+                    views = video.get("viewCount")
+                    published = video.get("publishedAt")
+                    
+                    if pd.notna(channel) and channel:
+                        st.caption(f"Canal: {channel}")
+                        
+                    if pd.notna(duration) and duration:
+                        st.caption(f"Duración: {duration}")
+                        
+                    if pd.notna(views) and views:
+                        st.caption(f"Visualizaciones: {views}")
+                        
+                    if pd.notna(published) and published:
+                        st.caption(f"Publicado en: {published}")
+                        
+                    #enlace del video
+                    url = video.get("url")
+                    if pd.notna(url) and url:
+                        st.link_button(
+                            "▶ Ver vídeo",
+                            url,
+                            use_container_width=True
+                        )
