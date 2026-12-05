@@ -25,7 +25,7 @@ def extract_playlist_id(text: str) -> str | None:
     return None
 
 
-@st.cache_data(ttl=600, show_spinner="Fetching playlist...")
+@st.cache_data(ttl=600, show_spinner="Cargando...")
 def fetch_playlist(api_key: str, playlist_id: str) -> dict:
     """Fetch every item in a playlist and return it as a plain JSON-serializable dict."""
     client = Client(api_key=api_key)
@@ -64,3 +64,20 @@ def normalize(items: list[dict]) -> pd.DataFrame:
             "url": f"https://www.youtube.com/watch?v={video_id}" if video_id else None,
         })
     return pd.DataFrame(rows)
+
+def fetch_playlist_title(api_key: str, playlist_id: str) -> str:
+    if not playlist_id:
+        raise ValueError("playlist_id está vacío o no se recibió")
+
+    client = Client(api_key=api_key)
+    resp = client.playlists.list(
+        playlist_id=playlist_id,
+        part="snippet",
+    )
+
+    items = resp.to_dict().get("items", [])
+    if not items:
+        return "Playlist sin título"
+
+    return items[0].get("snippet", {}).get("title", "Playlist sin título")
+

@@ -2,7 +2,7 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-import funciones as fun
+import funciones_api as fun
 
 #-----------configuración-----------
 st.set_page_config(
@@ -54,17 +54,33 @@ if submitted:
         st.error("No se pudo encontrar el Id de la lista de reproducción. Asegúrate de que contenga `list=`.")
     else:
         try:
+            st.session_state["playlist_id"] = playlist_id
             st.session_state["Lista de reproducción"] = fun.fetch_playlist(api_key, playlist_id)
         except Exception as e:
             st.error(f"No se pudo cargar la lista de reproducción: {e}")
 
 playlist = st.session_state.get("Lista de reproducción")
+playlist_id = st.session_state.get("playlist_id")
 
 if not playlist or not playlist.get("items"):
     st.info("Pega un enlace de lista de reproducción pública arriba para empezar.")
+
 else:
-    #nombre lista videos
-    st.title("Saul ponme la funcion de titulo de playlist aqui")
+# selecctores de filtro: Por "metadatos" y "categoría (de video)"
+    metadato_filtro = st.selectbox(
+    "",
+    ["duración", "más likes", "opción", "opción", "opción"],
+    index=None,placeholder="Ordenar por duración, canal, número de likes...")
+
+    categoria_filtro = st.selectbox(
+    "",
+    ["categoría a", "categoría b", "otra categoría"], # <-- enviar diccionario con categorías extraidas del dataframe principal
+    index=None,placeholder="Filtrar por categorías")
+
+# consigue titulo de playlist
+    playlist_id = st.session_state.get("playlist_id")
+    if playlist and playlist.get("items") and playlist_id:
+        st.title(fun.fetch_playlist_title(api_key, playlist_id))
 
     items = playlist["items"]
     cuadricula_df = fun.normalize(items)
