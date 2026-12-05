@@ -15,9 +15,9 @@
 ## Aarón
 - [x] Se encarga de frontend (diseño de la interfaz)
 - [x] Interfaz datos (vacios) streamlit basada en [la referencia](/referencia/Page%201.pdf)
-- [ ] Datos: views, likes, fecha publicación, duración, canal
-- [ ] descripcion 140 caracteres
-- [ ] titulo 60 caracteres
+- [x] Datos: views, likes, fecha publicación, duración, canal (creación def)
+- [x] descripcion 140 caracteres(creación def)
+- [x] titulo 60 caracteres (creación def)
 - [ ] sacar categoria general saul, ocultar tarjeta
 - [ ] hacer h1 grande, con color,
     - [ ] reducir la distancia h1 hacia arriba
@@ -29,8 +29,15 @@
 - [ ] jerarquias de textos
 - [ ] busqueda avanzada
 - [ ] barras cortas
-- [ ] comentar esconder priv
-
+- [x] comentar esconder priv
+- [ ] funciones auxiliares para la UI:
+    - [x]Limitar txt
+    - [x]Formatear números
+    - [x]Formatear fechas
+    - [x]Comprobar la existencia de valor existente
+    - [x]
+    - [x]
+    - [x]
 
 
 
