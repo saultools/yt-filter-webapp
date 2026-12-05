@@ -1,4 +1,5 @@
 #-----------importaciones----------
+import html
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -6,15 +7,17 @@ import funciones as fun
 
 #-----------configuración-----------
 st.set_page_config(
-    page_title="Youtube Filter",
-    layout="wide")
+    page_title="YouTube Filter",
+    layout="wide",
+    page_icon="▶")
 
+#-----------constanted de configuración-----------
 PLACEHOLDER_TITLES = {"Eliminar video",
                       "Video privado"
 }
-
+NUM_COLUMNS = 4
 #-----------cabezera-----------
-st.title("Youtube Filter")
+st.title("YouTube Filter")
 
 st.caption(
     "Analiza, organiza y categoriza vídeos de tus playlists favoritas de YouTube."
@@ -64,22 +67,47 @@ if not playlist or not playlist.get("items"):
     st.info("Pega un enlace de lista de reproducción pública arriba para empezar.")
 else:
     #nombre lista videos
-    st.title("Saul ponme la funcion de titulo de playlist aqui")
+    '''
+    Si queremos mostrar el nombre de la lista, tendremos que revisar 
+    funciones.py y ver como es que obtenemos los metadatos
+    '''
+    playlist_name = playlist.get("snippet", {})
+
+    playlist_title = (
+        playlist_name.get("title")
+        or playlist.get("title")
+        or playlist.get("playListTitle")
+        or "Lista de reproducción cargada"
+    )
+
+    st.subheader(playlist_title)
 
     items = playlist["items"]
+    st.write("Claves del primer elemento recibido:")
+    st.write(items[0].keys())
+
+    st.json(items[0])
+
     cuadricula_df = fun.normalize(items)
+
+    st.write("Columnas disponibles:", cuadricula_df.columns.tolist())
+    st.dataframe(cuadricula_df.head())
 
     # st.download_button("Download raw JSON",data=json.dumps(playlist, indent=2, ensure_ascii=False),file_name=f"{playlist['playlistId']}.json",mime="application/json",   )
 
     col1, col2 = st.columns([3, 1])
     query = col1.text_input("Buscar títulos")
     
-    hide_placeholders = col2.checkbox("esconder /privado", value=True)
+    hide_placeholders = col2.checkbox("esconder / privado", value=True)
 
     if hide_placeholders:
         cuadricula_df = cuadricula_df[~cuadricula_df["title"].isin(PLACEHOLDER_TITLES)]
     if query:
-        cuadricula_df = cuadricula_df[cuadricula_df["title"].str.contains(query, case=False, na=False)]
+        cuadricula_df = cuadricula_df[cuadricula_df["title"].str.contains(
+            query,
+            case=False,
+            na=False,
+            regex=False)]
 
     #st.caption(f"Posición: {int(position) + 1}")
    # st.caption(f"Posición: {int(position)} + 1")
@@ -102,6 +130,7 @@ else:
         videos_row = cuadricula_df.iloc[start:start + NUM_COLUMNS]
         for col, (_, video) in zip(cols, videos_row.iterrows()):
             with col:
+
                 #tarjeta de vídeo
                 with st.container(border=True):
                 #miniatura
@@ -119,24 +148,23 @@ else:
                     #posición playlist
                     position = video.get("position")
                     if pd.notna(position):
-                        st.caption(f"Posición: {int(position)} + 1")
+                        st.caption(f"Posición: {int(position) + 1}")
                     #información adicional
-                    channel = video.get("channelTitle")
+                    channel = video.get("channel")
                     duration = video.get("duration")
                     views = video.get("viewCount")
-                    published = video.get("publishedAt")
-                    
+                    added = video.get("added")                    
                     if pd.notna(channel) and channel:
                         st.caption(f"Canal: {channel}")
                         
                     if pd.notna(duration) and duration:
                         st.caption(f"Duración: {duration}")
                         
-                    if pd.notna(views) and views:
-                        st.caption(f"Visualizaciones: {views}")
+                    if pd.notna(views):
+                        st.caption(f"Visualizaciones: {views:,}")
                         
-                    if pd.notna(published) and published:
-                        st.caption(f"Publicado en: {published}")
+                    if pd.notna(added) and added:
+                        st.caption(f" Agregado en: {added}")
                         
                     #enlace del video
                     url = video.get("url")
