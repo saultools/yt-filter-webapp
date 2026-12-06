@@ -4,6 +4,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import funciones_api as fun
+import funciones_ui as ui
 
 #-----------configuración-----------
 st.set_page_config(
@@ -11,10 +12,47 @@ st.set_page_config(
     layout="wide",
     page_icon="▶")
 
+#-----------estilos CSS-----------
+st.markdown(
+    """
+    <style>
+        /* Título principal */
+        .stApp h1 {
+            color: #FF0000;
+            font-size: 2.8rem;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1.1;
+            margin-bottom: 0.3rem;
+        }
+
+        /* Espacio superior de la página */
+        .block-container {
+            padding-top: 1.8rem;
+            padding-bottom: 2rem;
+        }
+
+            /* Footer */
+        .app-footer {
+            margin-top: 3rem;
+            padding: 1.25rem 0 0.5rem;
+            border-top: 1px solid rgba(128, 128, 128, 0.25);
+            text-align: center;
+            color: rgba(128, 128, 128, 0.9);
+            font-size: 0.85rem;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
 #-----------constanted de configuración-----------
 PLACEHOLDER_TITLES = {"Eliminar video",
                       "Video privado"
 }
+
+    #número de columnas de la galería
+
 NUM_COLUMNS = 4
 #-----------cabezera-----------
 st.title("YouTube Filter")
@@ -69,21 +107,7 @@ if not playlist or not playlist.get("items"):
     st.info("Pega un enlace de lista de reproducción pública arriba para empezar.")
 
 else:
-    #nombre lista videos
-    '''
-    Si queremos mostrar el nombre de la lista, tendremos que revisar 
-    funciones.py y ver como es que obtenemos los metadatos
-    '''
-    playlist_name = playlist.get("snippet", {})
-
-    playlist_title = (
-        playlist_name.get("title")
-        or playlist.get("title")
-        or playlist.get("playListTitle")
-        or "Lista de reproducción cargada"
-    )
-
-    st.subheader(playlist_title)
+ 
 # selecctores de filtro: Por "metadatos" y "categoría (de video)"
     metadato_filtro = st.selectbox(
     "",
@@ -98,18 +122,10 @@ else:
 # consigue titulo de playlist
     playlist_id = st.session_state.get("playlist_id")
     if playlist and playlist.get("items") and playlist_id:
-        st.title(fun.fetch_playlist_title(api_key, playlist_id))
+        st.subheader(fun.fetch_playlist_title(api_key, playlist_id))
 
     items = playlist["items"]
-    st.write("Claves del primer elemento recibido:")
-    st.write(items[0].keys())
-
-    st.json(items[0])
-
     cuadricula_df = fun.normalize(items)
-
-    st.write("Columnas disponibles:", cuadricula_df.columns.tolist())
-    st.dataframe(cuadricula_df.head())
 
     # st.download_button("Download raw JSON",data=json.dumps(playlist, indent=2, ensure_ascii=False),file_name=f"{playlist['playlistId']}.json",mime="application/json",   )
 
@@ -134,9 +150,6 @@ else:
 
     st.subheader("Vídeos de la playlist")
 
-    #número de columnas de la galería
-
-    NUM_COLUMNS = 4
 
     #divición de los videos en filas
     for start in range(0, len(cuadricula_df), NUM_COLUMNS):
@@ -160,29 +173,48 @@ else:
                         )
                     else:
                         st.caption("Miniatura no disponible")
-                    #título
-                    title = video.get("title", "Sin título")
+
+                    #título y descripción
+                    #titulos con un maximo de 60 caracteres y
+                    #descripciones con un máximo de 140 caracteres
+                    #si se excede se trunca y se agrega "..."
+
+                    title = ui.truncate_text(
+                        video.get("title", "Sin título"),
+                        60
+                    )
                     st.write(f"**{title}**")
+                    description = ui.truncate_text(
+                        video.get("description", ""),
+                        140
+                    )
+                    if description:
+                        st.caption(description)
+
                     #posición playlist
                     position = video.get("position")
                     if pd.notna(position):
                         st.caption(f"Posición: {int(position) + 1}")
-                    #información adicional
+                   
+                    #información adicional del video
+                    #Nombre de la categoría, canal, duración, número de visualizaciones,
+                    #número de likes, fecha de publicación y fecha de añadido a la playlist
+
                     channel = video.get("channel")
-                    duration = video.get("duration")
-                    views = video.get("viewCount")
-                    added = video.get("added")                    
+                    duration = ui.format_duration(video.get("duration"))
+                    views = ui.format_number(video.get("views"))
+                    likes = ui.format_number(video.get("likes"))
+                    published = ui.format_date(video.get("published"))
+                    added = ui.format_date(video.get("added"))
+
                     if pd.notna(channel) and channel:
                         st.caption(f"Canal: {channel}")
-                        
-                    if pd.notna(duration) and duration:
-                        st.caption(f"Duración: {duration}")
-                        
-                    if pd.notna(views):
-                        st.caption(f"Visualizaciones: {views:,}")
-                        
-                    if pd.notna(added) and added:
-                        st.caption(f" Agregado en: {added}")
+
+                    st.caption(f"Duración: {duration}")
+                    st.caption(f"Visualizaciones: {views}")
+                    st.caption(f"Likes: {likes}")
+                    st.caption(f"Publicado: {published}")
+                    st.caption(f"Añadido a la playlist: {added}")
                         
                     #enlace del video
                     url = video.get("url")
@@ -192,3 +224,12 @@ else:
                             url,
                             use_container_width=True
                         )
+#-----------footer-----------
+st.markdown(
+    """
+    <div class="app-footer">
+        YouTube Filter · Proyecto de análisis y organización de playlists
+    </div>
+    """,
+    unsafe_allow_html=True
+)
