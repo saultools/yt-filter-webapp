@@ -16,9 +16,12 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-        /* Título principal */
+        @import url('https://fonts.googleapis.com/css2?family=Special+Gothic+Condensed+One&display=swap');
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Special Gothic Condensed One', sans-serif !important;
+        }
         .stApp h1 {
-            color: #FF0000;
+            color: #FF0033;
             font-size: 2.8rem;
             font-weight: 800;
             letter-spacing: -0.04em;
@@ -26,13 +29,24 @@ st.markdown(
             margin-bottom: 0.3rem;
         }
 
-        /* Espacio superior de la página */
+        button[data-testid="stBaseButton-secondaryFormSubmit"] {
+            background-color: #FF2E31 !important;
+            padding: 0px !important;
+            /** width: 140px !important; **/
+        }
+        button[data-testid="stBaseButton-secondaryFormSubmit"] p {
+            font-family: 'Special Gothic Condensed One', sans-serif !important;
+            font-size: 1.5rem !important;
+        }
+        .stAppDeployButton > button, div[data-testid="stMainMenuList"] button {
+            background-color: white !important;
+        }
+    
         .block-container {
             padding-top: 1.8rem;
             padding-bottom: 2rem;
         }
 
-            /* Footer */
         .app-footer {
             margin-top: 3rem;
             padding: 1.25rem 0 0.5rem;
@@ -60,14 +74,12 @@ st.title("YouTube Filter")
 st.caption(
     "Analiza, organiza y categoriza vídeos de tus playlists favoritas de YouTube."
 )
-#-----------formulario carga playlist-----------
 
+#-----------formulario carga playlist-----------
 api_key = st.secrets.get("YOUTUBE_API_KEY", "")
 if not api_key:
     st.error("Configura YOUTUBE_API_KEY en .streamlit/secrets.toml para usar esta aplicación.")
     st.stop()
-
-st.subheader("Cargar playlist")
 
 with st.form("playlist_form"):
     col1, col2 = st.columns([5,1])
@@ -80,10 +92,7 @@ with st.form("playlist_form"):
         )
     
     with col2:
-        submitted = st.form_submit_button(
-            "Escanear",
-            use_container_width=True
-        )
+        submitted = st.form_submit_button("Ordenar Playlist",use_container_width=True)
 
 # variables necesearias para todo el código de abajo
 
@@ -108,34 +117,28 @@ if not playlist or not playlist.get("items"):
 
 else:
  
-# selecctores de filtro: Por "metadatos" y "categoría (de video)"
-    metadato_filtro = st.selectbox(
-    "",
+# Menú de filtros: Por metadato, categoría (de video), o palabra específica
+    col1, col2, col3 = st.columns([1,1,1])
+    
+    col2.metadato_filtro = st.selectbox("",
     ["duración", "más likes", "opción", "opción", "opción"],
     index=None,placeholder="Ordenar por duración, canal, número de likes...")
 
-    categoria_filtro = st.selectbox(
-    "",
+    col3.categoria_filtro = st.selectbox("",
     ["categoría a", "categoría b", "otra categoría"], # <-- enviar diccionario con categorías extraidas del dataframe principal
     index=None,placeholder="Filtrar por categorías")
 
-# consigue titulo de playlist
-    playlist_id = st.session_state.get("playlist_id")
-    if playlist and playlist.get("items") and playlist_id:
-        st.subheader(fun.fetch_playlist_title(api_key, playlist_id))
+    query = col1.text_input("Búsqueda avanzada")
 
+# Inicio de la cuadricula, incluyendo titulo de playlist
     items = playlist["items"]
     cuadricula_df = fun.normalize(items)
 
-    # st.download_button("Download raw JSON",data=json.dumps(playlist, indent=2, ensure_ascii=False),file_name=f"{playlist['playlistId']}.json",mime="application/json",   )
-
-    col1, col2 = st.columns([3, 1])
-    query = col1.text_input("Buscar títulos")
+    # st.download_button("Download raw JSON",data=json.dumps(playlist, indent=2, ensure_ascii=False),file_name=f"{playlist['playlistId']}.json",mime="application/json",)
     
-    hide_placeholders = col2.checkbox("esconder / privado", value=True)
+    # hide_placeholders = col2.checkbox("esconder / privado", value=True)
+    # if hide_placeholders: cuadricula_df = cuadricula_df[~cuadricula_df["title"].isin(PLACEHOLDER_TITLES)]
 
-    if hide_placeholders:
-        cuadricula_df = cuadricula_df[~cuadricula_df["title"].isin(PLACEHOLDER_TITLES)]
     if query:
         cuadricula_df = cuadricula_df[cuadricula_df["title"].str.contains(
             query,
@@ -148,7 +151,10 @@ else:
     
     #-----------tarjetas de videos-----------
 
-    st.subheader("Vídeos de la playlist")
+    # consigue titulo de playlist
+    playlist_id = st.session_state.get("playlist_id")
+    if playlist and playlist.get("items") and playlist_id:
+        st.subheader(fun.fetch_playlist_title(api_key, playlist_id))
 
 
     #divición de los videos en filas

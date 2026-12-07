@@ -17,8 +17,9 @@
     - [x] placeholder
     - [ ] función
     - [ ] dataframe modificado pasa correctamente a cuadricula 
-- [ ] quitar cargar playlist h2
-- [ ] sacar categoria general saul, ocultar tarjeta
+
+- [x] quitar cargar playlist h2
+- [x] sacar categoria general saul, ocultar tarjeta
 
 
 ## Aarón
@@ -29,10 +30,10 @@
 - [x] titulo 60 caracteres (creación def)
 - [x] comentar esconder priv
 - [x] funciones auxiliares para la UI:
-    - [x]Limitar txt
-    - [x]Formatear números
-    - [x]Formatear fechas
-    - [x]Comprobar la existencia de valor existente
+    - [x] Limitar txt
+    - [x] Formatear números
+    - [x] Formatear fechas
+    - [x] Comprobar la existencia de valor existente
 
 - ampliar funciones api:
     - [ ] 
@@ -51,15 +52,9 @@
 - [ ] botones color
 
 
+# Futuras tareas
+- [ ] Añadir GIF a thumbnail cuando hovering con ratón sobre ella
 
-
-
-
-
-
-
-
-
-# Notas
+### Notas 
+- [Estilos de marca de Youtube](https://brand.youtube/color/)
 - API key de YT - AIzaSyA26ABdG9hIRdylP9uylaE80YNzjuTsiTE
-- [penpot](https://penpot.app/). 
