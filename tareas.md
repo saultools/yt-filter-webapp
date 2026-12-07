@@ -33,6 +33,13 @@
     - [x]Formatear números
     - [x]Formatear fechas
     - [x]Comprobar la existencia de valor existente
+
+- ampliar funciones api:
+    - [ ] 
+    - [ ] 
+    - [ ] 
+
+
 - [ ] hacer h1 grande, con color,
     - [ ] reducir la distancia h1 hacia arriba
 - [ ] ccs custom en streamlit!
