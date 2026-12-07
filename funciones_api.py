@@ -24,23 +24,8 @@ def extract_playlist_id(text: str) -> str | None:
         return text
     return None
 
-
-#Se amplía la función original de obtención
-#se obtiene la playlist como antes, pero ahora se obtiene la información de cada video y 
-#se agrega a la playlist
-#la función recuperaba únicamente los elementos
-#básicos de una playlist por playlistItems.list()
-#Se incorpora una segunda consulta mediante videos.list()
-# #para obtener información adicional de cada vídeo:
-#- Metadatos: título, descripción, canal y fecha de publicación.
-#- Información técnica: duración y categoría.
-#- Estadísticas: visualizaciones y likes.
-#Los resultados se relacionan mediante el ID de cada vídeo
-#y se consultan en lotes de hasta 50 elementos para reducir
-#el número de peticiones a la API.
 @st.cache_data(ttl=600, show_spinner="Cargando...")
 def fetch_playlist(api_key: str, playlist_id: str) -> dict:
-
     client = Client(api_key=api_key)
     items, page_token = [], None
 
@@ -52,46 +37,36 @@ def fetch_playlist(api_key: str, playlist_id: str) -> dict:
             max_results=50,
             page_token=page_token,
         )
-
         data = resp.to_dict()
         items.extend(data.get("items", []))
-
         page_token = (
             data.get("nextPageToken")
             or data.get("next_page_token")
         )
-
         if not page_token:
             break
 
     # 2. Extraer los ID de los vídeos
     video_ids = []
-
     for item in items:
         snippet = item.get("snippet", {})
         content = item.get("contentDetails", {})
-
         video_id = (
             content.get("videoId")
             or snippet.get("resourceId", {}).get("videoId")
         )
-
         if video_id:
             video_ids.append(video_id)
 
     # 3. Obtener los detalles de los vídeos en lotes de 50
     videos_by_id = {}
-
     for start in range(0, len(video_ids), 50):
         batch_ids = video_ids[start:start + 50]
-
         resp = client.videos.list(
             parts="snippet,contentDetails,statistics",
             video_id=batch_ids,
         )
-
         video_data = resp.to_dict()
-
         for video in video_data.get("items", []):
             videos_by_id[video["id"]] = video
 
@@ -99,34 +74,33 @@ def fetch_playlist(api_key: str, playlist_id: str) -> dict:
     for item in items:
         snippet = item.get("snippet", {})
         content = item.get("contentDetails", {})
-
         video_id = (
             content.get("videoId")
             or snippet.get("resourceId", {}).get("videoId")
         )
-
         item["videoDetails"] = videos_by_id.get(video_id, {})
-
     return {
         "playlistId": playlist_id,
         "items": items
     }
 
-#El codigo anterior solo obtenía los datos de la playlist,  ahora se obtienen los datos de cada video y se agregan al DataFrame
-#Si el video no tiene datos, se agregan valores por defecto para evitar errores y que todo explote
-#Se amplía la función original normalize() para transformar
-#los datos de la playlist y los detalles adicionales de cada
-#vídeo en un único DataFrame.
-#Esto permite que app.py trabaje con columnas homogéneas
-#y acceda fácilmente a la información necesaria para:
-#- Mostrar las tarjetas de vídeo.
-#- Buscar y filtrar contenidos.
-#- Ordenar vídeos por sus metadatos.
-#- Generar estadísticas y visualizaciones.
-def normalize(items: list[dict]) -> pd.DataFrame:
-   
-    rows = []
+@st.cache_data(ttl=600, show_spinner=False)
+def fetch_playlist_title(api_key: str, playlist_id: str) -> str:
+    client = Client(api_key=api_key)
+    resp = client.playlists.list(
+        playlist_id=playlist_id,
+        part="snippet",
+    )
+    items = resp.to_dict().get("items", [])
+    if not items:
+        return "Playlist sin título"
+    return items[0].get("snippet", {}).get(
+        "title",
+        "Playlist sin título"
+    )
 
+def normalize(items: list[dict]) -> pd.DataFrame:
+    rows = []
     for item in items:
         # Datos originales de la playlist
         playlist_snippet = item.get("snippet", {})
@@ -137,14 +111,10 @@ def normalize(items: list[dict]) -> pd.DataFrame:
         video_snippet = video.get("snippet", {})
         video_content = video.get("contentDetails", {})
         statistics = video.get("statistics", {})
-
-        # Identificador del vídeo
         video_id = (
             playlist_content.get("videoId")
             or playlist_snippet.get("resourceId", {}).get("videoId")
         )
-
-        # Miniatura
         thumbnails = (
             video_snippet.get("thumbnails")
             or playlist_snippet.get("thumbnails", {})
@@ -183,35 +153,4 @@ def normalize(items: list[dict]) -> pd.DataFrame:
                 if video_id else None
             ),
         })
-
     return pd.DataFrame(rows)
-
-
- #Obtiene el título de una playlist de YouTube.
-#Además, consulta los metadatos de la playlist para obtener el título, 
-#y si no se encuentra, devuelve "Playlist sin título".
-#recupera el nombre de la playlist
-#mediante sus metadatos.
-#Se mantiene separada de fetch_playlist() para distinguir
-#la obtención del título de la recuperación de los vídeos
-#y sus estadísticas.
-@st.cache_data(ttl=600, show_spinner=False)
-def fetch_playlist_title(api_key: str, playlist_id: str) -> str:
-
-
-    client = Client(api_key=api_key)
-
-    resp = client.playlists.list(
-        playlist_id=playlist_id,
-        part="snippet",
-    )
-
-    items = resp.to_dict().get("items", [])
-
-    if not items:
-        return "Playlist sin título"
-
-    return items[0].get("snippet", {}).get(
-        "title",
-        "Playlist sin título"
-    )
