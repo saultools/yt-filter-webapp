@@ -8,30 +8,38 @@ Permite limitar textos, formatear números y fechas,
 convertir duraciones y comprobar si los datos están disponibles.
 """
 
-import pandas as pd
+import re
+
 import pandas as pd
 
     #-----------Limitar texto-----------
 def truncate_text(text, limit):
-    #Limita un texto a un número máximo de caracteres.
+    if not isinstance(limit, int) or isinstance(limit, bool):
+        raise TypeError("El límite debe ser un número entero.")
 
-    if pd.isna(text):
+    if limit < 0:
+        raise ValueError("El límite no puede ser negativo.")
+
+    if not has_value(text):
         return ""
     text = str(text).strip()
 
     if len(text) <= limit:
         return text
+
+    if limit <= 3:
+        return "." * limit
+
     return text[:limit - 3].rstrip() + "..."
 
     #-----------Formatear números-----------
 def format_number(value):
-    #Formatea números con separadores de miles."""
-
     if not has_value(value):
         return "No disponible"
 
     try:
-        return f"{int(value):,}".replace(",", ".")
+        number = int(value)
+        return f"{number:,}".replace(",", ".")
     
     except (ValueError, TypeError, OverflowError):
         return "No disponible"
@@ -54,14 +62,12 @@ def format_date(value):
 
     #-----------Valor existente-----------
 def has_value(value):
-    #Comprueba si un valor existe y no es nulo.
-
     if value is None:
         return False
-
+    if isinstance(value, str):
+        return bool(value.strip())
     try:
         return not pd.isna(value)
-
     except (TypeError, ValueError):
         return True
 
@@ -79,18 +85,17 @@ def get_video_value(video, *keys):
 
     #-----------Duración de video en formato reconocibke-----------
 def format_duration(value):
-    #Traduce la duración de un video de YouTube de formato ISO 8601 a un formato legible (HH:MM:SS). 
-
     if not has_value(value):
         return "No disponible"
-    import re
+
     match = re.fullmatch(
         r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?",
         str(value)
     )
-    if not match:
+
+    if not match or not any(match.groups()):
         return "No disponible"
-    
+
     hours, minutes, seconds = match.groups()
 
     hours = int(hours or 0)
