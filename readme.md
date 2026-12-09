@@ -1,6 +1,6 @@
 # Youtube Playlist Filter
 
-> Dashboard web para ver todos los vídeos de cualquier lista de reproducción de YT públicaÑ de manera organizada, construido con el  lenguaje de programación Python, y con librerías de manipulación y presentación de datos: Pandas, Streamlit, y Matplotlib.
+> Dashboard web para ver todos los vídeos de cualquier lista de reproducción de YT pública de manera organizada, construido con el  lenguaje de programación Python, y con librerías de manipulación y presentación de datos: Pandas, Streamlit, y Matplotlib.
 
 ![Diagrama provisional](/referencia/screenshot-sin-matplotlib.png)
 
@@ -12,15 +12,15 @@ Con esta respuesta JSON de la API, **se prepara la información relevante en un 
 
 En este dashboard usuario se le presentan dos secciones principales:
 
-Una, primera, con gráficos interactivos (mediante el uso de tres fitros individuales y compatibles entre sí), ubicados en la barra de navegación superior, modificados mediante el uso de Polars dataframes customizados por el usuario usando los selectores de la web.
+Una, primera, con gráficos interactivos (mediante el uso de tres fitros individuales y compatibles entre sí), ubicados en la barra de navegación superior, modificados mediante el uso de Pandas dataframes customizados por el usuario usando los selectores de la web.
 La cuadrícula, (una "st.table" altamente modificados visualmente, alimentada por el pandas dataframe filtrado) se pasan a la librería Matpotlib para el dibujo de diagramas en la segunda pestaña.
 
-La siguiente sección PONER AQUI COMO FUNCIONAN LOS GRAFICOS DE MATPLOTLIB
+La siguiente sección PONER AQUI COMO FUNCIONAN LOS GRAFICOS DE MATPLOTLIB (Por hacer)
 
-
-# Recursos de soporte
-- [youtube API v3](https://developers.google.com/youtube/data)
-  - [llamadas a yotube API](https://googleapis.dev/java/google-api-services-youtube/latest/com/google/api/services/youtube/YouTube.html)
+### Cómo usar la aplicación
+1. Descargar el repositorio y abrirlo en una terminal. Crear un entorno virtual de python  ``` python -m venv .venv``` y ACTIVARLO.
+1. Instalar los requirements.txt con PIP en el entorno virtual:  ``` pip install -r requirements.txt```
+1. Correr el comando, desde el .venv activado: ``` streamlit run app.py```
 
 **Playlists para hacer pruebas:** (enlaces para copiar y pegar)
 1. [Tecnología](https://www.youtube.com/watch?v=yTXHZxXXjPI&list=PLI7DzplO2FYQiqZG4DSe9dBFdlWwrSpUV&pp)
@@ -28,6 +28,9 @@ La siguiente sección PONER AQUI COMO FUNCIONAN LOS GRAFICOS DE MATPLOTLIB
 3. [Música (DJ sets)](https://www.youtube.com/watch?v=cmUov7X5Pjc&list=PLwNezwhuNNtHHr_2yd3m1k_hf2tiKE8Iu)
 
 ## Documentación y librerías usadas
+- [youtube API v3](https://developers.google.com/youtube/data)
+  - [llamadas a yotube API](https://googleapis.dev/java/google-api-services-youtube/latest/com/google/api/services/youtube/YouTube.html)
+
 - [Deepwiki python-youtube](https://deepwiki.com/sns-sdks/python-youtube/1.1-getting-started)
   - [Módulo client, de python-youtube](https://sns-sdks.lkhardy.cn/python-youtube/usage/work-with-client/) 
 
