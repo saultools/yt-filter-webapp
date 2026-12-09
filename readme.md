@@ -1,16 +1,12 @@
 # Youtube Playlist Filter
 
-> Proyecto colaborativo de fin de curso del taller 150H DyV de datos con Python en Getafe, Madrid de Oct-Dic 2026.
-
-Dashboard web para ver todos los vídeos de cualquier lista de reproducción de YT públicaÑ de manera organizada, construido con el lenguaje de programación Python, y con librerías de manipulación y presentación de datos: Pandas, Streamlit, y Matplotlib.
-
-El acceso a la información de las listas se hace a través de la API pública de Youtube, [versión 3]().
+> Dashboard web para ver todos los vídeos de cualquier lista de reproducción de YT públicaÑ de manera organizada, construido con el  lenguaje de programación Python, y con librerías de manipulación y presentación de datos: Pandas, Streamlit, y Matplotlib.
 
 ![Diagrama provisional](/referencia/screenshot-sin-matplotlib.png)
 
 # Lógica de aplicación (funcionamiento)
 
-Primero, se pide al usuario la **URL de una playlist pública** de youtube a organizar; desde la cual **se extrae automáticamente el playlist ID** (utilizando expresiones regulares y urllib), para pasarlo a la librería [python-youtube](https://github.com/sns-sdks/python-youtube), la cual **solicita mediante método GET y recibe (en formato JSON) la información de la playlist**, desde la Youtube API V3.
+Primero, se pide al usuario la **URL de una playlist pública** de youtube a organizar; desde la cual **se extrae automáticamente el playlist ID** (utilizando expresiones regulares y urllib), para pasarlo a la librería [python-youtube](https://github.com/sns-sdks/python-youtube), la cual **solicita mediante método GET y recibe (en formato JSON) la información de la playlist**, El acceso a la información de las listas se hace a través de la API pública de Youtube (YouTube API V3).
 
 Con esta respuesta JSON de la API, **se prepara la información relevante en un pandas dataframe**, presentándose en el navegador en **un dashboard web modificable, construido con Streamlit**.
 
@@ -45,6 +41,11 @@ La siguiente sección PONER AQUI COMO FUNCIONAN LOS GRAFICOS DE MATPLOTLIB
 ---
 
 ### Sobre los autores:
-Saúl es un electricista madrileño, apasionado del buen café y del trekking de montaña. Es [@saultools](https://github.com/saultools) en github.
+Saúl es un electricista madrileño, apasionado del buen café y del senderismo de montaña. Es [@Saultools](https://github.com/saultools) en github.
 
 Aarón es DESCRIPCIÓN AQUI. Es [@Aaronrivera](https://github.com/Aaronrrivera) en github.
+
+### Sobre el proyecto:
+
+> Proyecto colaborativo de fin de curso del taller 150H DyV de datos con Python en Getafe, Madrid de Oct-Dic 2026.
+- Lista de [Tareas y futuras mejoras](/tareas.md)

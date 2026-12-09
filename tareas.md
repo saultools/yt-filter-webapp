@@ -48,7 +48,14 @@
 - [x] footer
 
 # Futuras tareas
-- [ ] Añadir GIF a thumbnail cuando hovering con ratón sobre ella
-- [ ] rotar API key de youtube después de que Antonio evalúe el ejercicio
+
+**UI**
+- [ ] Sustituir botón de "ver vídeo" en la cuadrícula, por un click/enlace en la thumbnail del vídeo
+- [ ] Añadir GIF a thumbnail cuando hovering con ratón
 - [ ] mover custom CSS a su propio styles.css
+
+**Back-end**
 - [ ] Escribir [funciones.md](/funciones.md)
+- [ ] rotar API key de youtube después de que Antonio evalúe el ejercicio.
+    - [ ] sacar secrets.toml de la repo pública mediante .gitignore
+- [ ] Aprovechar que el módulo python-youtube perrmite Google Oauth para que el usuario seleccione sus propias listas privadas.
