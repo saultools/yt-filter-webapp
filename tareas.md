@@ -3,23 +3,24 @@
 
 ## Saúl
 - [x] Escribir un readme decente, inicial
-    - [ ] Escribir readme final
+    - [ ] Escribir [readme final](/readme.md)
 - [x] Se hará un diagrama de funcionalidad básico antes de escribir código
     
 - [x] Preparar el backend y las conexiones a la api de YT.
-- [x] dar funcion de titulo de playlist aaron
+- [x] dar funcion de titulo de playlist a aaron
 
 - [ ] preparar filtros por metadatos de video,, pasar dataframe modificado a aaron
     - [x] placeholder
-    - [ ] función
-    - [ ] dataframe modificado pasa correctamente a cuadricula 
+    - [x] función
+    - [x] dataframe modificado pasa correctamente a cuadricula 
 - [ ] preparar filtros por categoria general, pasar dataframe modificado a aaron
     - [x] placeholder
-    - [ ] función
-    - [ ] dataframe modificado pasa correctamente a cuadricula 
-
+    - [x] función
+    - [x] dataframe modificado pasa correctamente a cuadricula 
+**UI**
 - [x] quitar cargar playlist h2
 - [x] sacar categoria general saul, ocultar tarjeta
+- [x] barras cortas (hacer grupo de tres columnas de filtros, de 3x1)
 
 
 ## Aarón
@@ -39,20 +40,15 @@
 - [x] mejoras en la info de los metadatos para evitar errores 
 
 
-- [ ] hacer h1 grande, con color,
-    - [ ] reducir la distancia h1 hacia arriba
-- [ ] ccs custom en streamlit!
+- [x] hacer h1 grande, con color,
+    - [ ] ~~reducir la distancia h1 hacia arriba~~
+- [x] ccs custom en streamlit!
 - [x] jerarquias de textos
-- [ ] busqueda avanzada
-
+- [x] crear filtro de busqueda avanzada (items por texto)
 - [x] footer
-- [ ] barras cortas
-- [ ] botones color
-
 
 # Futuras tareas
 - [ ] Añadir GIF a thumbnail cuando hovering con ratón sobre ella
-
-### Notas 
-- [Estilos de marca de Youtube](https://brand.youtube/color/)
-- API key de YT - AIzaSyA26ABdG9hIRdylP9uylaE80YNzjuTsiTE
+- [ ] rotar API key de youtube después de que Antonio evalúe el ejercicio
+- [ ] mover custom CSS a su propio styles.css
+- [ ] Escribir [funciones.md](/funciones.md)
