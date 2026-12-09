@@ -35,19 +35,17 @@
     - [x] Formatear fechas
     - [x] Comprobar la existencia de valor existente
 
-- ampliar funciones api:
-    - [ ] 
-    - [ ] 
-    - [ ] 
+- [x] ampliar funciones api
+- [x] mejoras en la info de los metadatos para evitar errores 
 
 
 - [ ] hacer h1 grande, con color,
     - [ ] reducir la distancia h1 hacia arriba
 - [ ] ccs custom en streamlit!
-- [ ] jerarquias de textos
+- [x] jerarquias de textos
 - [ ] busqueda avanzada
 
-- [ ] footer
+- [x] footer
 - [ ] barras cortas
 - [ ] botones color
 
