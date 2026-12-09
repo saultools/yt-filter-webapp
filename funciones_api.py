@@ -24,7 +24,7 @@ def extract_playlist_id(text: str) -> str | None:
         return text
     return None
 
-@st.cache_data(ttl=600, show_spinner="Cargando...")
+@st.cache_data(ttl=600, show_spinner="Cargando...") # tuve que añadir cache 10 minutos de Streamlit porque la API gasta mucho
 def fetch_playlist(api_key: str, playlist_id: str) -> dict:
     client = Client(api_key=api_key)
     items, page_token = [], None
@@ -99,7 +99,7 @@ def fetch_playlist_title(api_key: str, playlist_id: str) -> str:
         "Playlist sin título"
     )
 
-def normalize(items: list[dict]) -> pd.DataFrame:
+def normalize(items: list[dict]) -> pd.DataFrame: # normalize crea el dataframe principal
     rows = []
     for item in items:
         # Datos originales de la playlist
@@ -154,3 +154,73 @@ def normalize(items: list[dict]) -> pd.DataFrame:
             ),
         })
     return pd.DataFrame(rows)
+
+# funciones para filtrar df por categoria y metadatos
+ORDEN = {
+    "Duración (más larga primero)": ("duration", True),
+    "Duración (más corta primero)": ("duration", False),
+    "Más likes": ("likes", True),
+    "Más vistos": ("views", True),
+    "Por canal, A-Z": ("channel", False),
+    "Nuevo a antiguo": ("published", True),
+    "Posición en la playlist": ("position", False),
+}
+
+def duracion_a_segundos(iso):
+    td = pd.to_timedelta(iso, errors="coerce") # parsear tiempo ISO 8601 directamente con pandas
+    if pd.isna(td):
+        return None
+    return int(td.total_seconds())
+
+@st.cache_data(ttl=300, show_spinner=False)
+def fetch_nombres_categorias(api_key: str, region: str = "ES") -> dict[str, str]:
+    client = Client(api_key=api_key)
+    resp = client.videoCategories.list(part="snippet", region_code=region)
+    return {
+        c["id"]: c.get("snippet", {}).get("title", f"Categoría {c['id']}")
+        for c in resp.to_dict().get("items", [])
+    }
+
+def categorias_en_playlist(df, nombres: dict[str, str]) -> dict[str, str]:
+    ids = set(df["category_id"].dropna())
+    pares = {nombres.get(i, f"Categoría {i}"): i for i in ids}
+    return dict(sorted(pares.items()))
+
+
+def filtrar_por_categoria(df, category_id):
+    if category_id is None:
+        return df
+    return df[df["category_id"] == category_id]
+
+
+def ordenar_df(df, criterio):
+    if criterio not in ORDEN:
+        return df
+    columna, descendente = ORDEN[criterio]
+    out = df.copy()
+    if columna == "duration":
+        out["_orden"] = out["duration"].map(duracion_a_segundos)
+        columna = "_orden"
+    out = out.sort_values(
+        columna,
+        ascending=not descendente,
+        na_position="last",
+        kind="stable",
+    )
+    return out.drop(columns="_orden", errors="ignore")
+
+def filtrar_por_texto(df, texto):
+    if not texto or not texto.strip():
+        return df
+    return df[df["title"].str.contains(
+        texto.strip(),
+        case=False,
+        na=False,
+        regex=False,
+    )]
+
+def aplicar_filtros(df, criterio, category_id, texto):
+    """Aplica categoría, texto y orden, en ese orden."""
+    vista = filtrar_por_categoria(df, category_id)
+    vista = filtrar_por_texto(vista, texto)
+    return ordenar_df(vista, criterio)

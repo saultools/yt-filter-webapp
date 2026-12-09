@@ -30,13 +30,13 @@ st.markdown(
         }
 
         button[data-testid="stBaseButton-secondaryFormSubmit"] {
-            background-color: #FF2E31 !important;
+            background-color: #FF0003 !important;
             padding: 0px !important;
             /** width: 140px !important; **/
         }
         button[data-testid="stBaseButton-secondaryFormSubmit"] p {
             font-family: 'Special Gothic Condensed One', sans-serif !important;
-            font-size: 1.5rem !important;
+            font-size: 1.5em !important;
         }
         .stAppDeployButton > button, div[data-testid="stMainMenuList"] button {
             background-color: white !important;
@@ -96,15 +96,12 @@ PLACEHOLDER_TITLES = {"Eliminar video",
                       "Video privado"
 }
 
-    #número de columnas de la galería
-
 NUM_COLUMNS = 4
+
 #-----------cabezera-----------
 st.title("YouTube Filter")
+st.markdown("__Analiza organiza y categoriza vídeos, de tus playlists favoritas de YouTube__")
 
-st.caption(
-    "Analiza, organiza y categoriza vídeos de tus playlists favoritas de YouTube."
-)
 
 #-----------formulario carga playlist-----------
 api_key = st.secrets.get("YOUTUBE_API_KEY", "")
@@ -118,14 +115,12 @@ with st.form("playlist_form"):
     with col1:
         link = st.text_input(
             "URL de la playlist",
-            placeholder="https://www.youtube.com/playlist?list=PLxxxxxxxx",
+            placeholder="Pega aquí el link de una lista de reproduccón de YouTube:  Pública u oculta (estamos trabajando en soporte para privadas).",
             label_visibility="collapsed"
         )
-    
-    with col2:
-        submitted = st.form_submit_button("Ordenar Playlist",use_container_width=True)
 
-# variables necesearias para todo el código de abajo
+    with col2:
+        submitted = st.form_submit_button("Organizar",use_container_width=True)
 
 #-----------extraer ID-----------
 
@@ -143,47 +138,50 @@ if submitted:
 playlist = st.session_state.get("Lista de reproducción")
 playlist_id = st.session_state.get("playlist_id")
 
-if not playlist or not playlist.get("items"):
-    st.info("Pega un enlace de lista de reproducción pública arriba para empezar.")
+if not playlist or not playlist.get("items"): 
+    print() # st.info("Pega un enlace de lista de reproducción pública arriba para empezar.")
 
 else:
- 
-# Menú de filtros: Por metadato, categoría (de video), o palabra específica
-    col1, col2, col3 = st.columns([1,1,1])
-    
-    col2.metadato_filtro = st.selectbox("",
-    ["duración", "más likes", "opción", "opción", "opción"],
-    index=None,placeholder="Ordenar por duración, canal, número de likes...")
-
-    col3.categoria_filtro = st.selectbox("",
-    ["categoría a", "categoría b", "otra categoría"], # <-- enviar diccionario con categorías extraidas del dataframe principal
-    index=None,placeholder="Filtrar por categorías")
-
-    query = col1.text_input("Búsqueda avanzada")
-
-# Inicio de la cuadricula, incluyendo titulo de playlist
     items = playlist["items"]
     cuadricula_df = fun.normalize(items)
-
-    # st.download_button("Download raw JSON",data=json.dumps(playlist, indent=2, ensure_ascii=False),file_name=f"{playlist['playlistId']}.json",mime="application/json",)
+    categorias = fun.categorias_en_playlist(cuadricula_df, fun.fetch_nombres_categorias(api_key))
     
-    # hide_placeholders = col2.checkbox("esconder / privado", value=True)
-    # if hide_placeholders: cuadricula_df = cuadricula_df[~cuadricula_df["title"].isin(PLACEHOLDER_TITLES)]
+# Menú de filtros: Por metadato, categoría (de video), o palabra específica
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        metadato_filtro = st.selectbox(
+            "Ordenar por",
+            list(fun.ORDEN.keys()),
+            index=None,
+            placeholder="Ordenar por duración, canal, número de likes...",
+            label_visibility="collapsed",
+        )
+    with col2:
+        categoria_filtro = st.selectbox(
+            "Categoría",
+            list(categorias.keys()),
+            index=None,
+            placeholder="Filtrar por categoría",
+            label_visibility="collapsed",
+        )
+    with col3:
+        query = st.text_input("",label_visibility="collapsed",placeholder="Búsqueda por texto")
 
-    if query:
-        cuadricula_df = cuadricula_df[cuadricula_df["title"].str.contains(
-            query,
-            case=False,
-            na=False,
-            regex=False)]
-
-    #st.caption(f"Posición: {int(position) + 1}")
-   # st.caption(f"Posición: {int(position)} + 1")
+# Inicio de la cuadricula, incluyendo titulo de playlist
+    cuadricula_df = fun.aplicar_filtros(
+        cuadricula_df,
+        metadato_filtro,
+        categorias.get(categoria_filtro),
+        query,
+    )
+    if cuadricula_df.empty:
+        st.info("Ningún vídeo coincide con los filtros seleccionados.")
     
-    #-----------tarjetas de videos-----------
-
+#-----------tarjetas de videos-----------
     # consigue titulo de playlist
     playlist_id = st.session_state.get("playlist_id")
+    if playlist and playlist.get("items") and playlist_id:
+        st.markdown(f"### Lista - {fun.fetch_playlist_title(api_key, playlist_id)}")
 
     if not cuadricula_df.empty and playlist_id:
         st.subheader(fun.fetch_playlist_title(api_key, playlist_id))
@@ -296,3 +294,6 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
+
+# boton para extraer el json, para ver la estructura de la respuesta de la yt API (Saul)
+# st.download_button("Download JSON",data=json.dumps(playlist, indent=2, ensure_ascii=False),file_name=f"{playlist['playlistId']}.json",mime="application/json",)
