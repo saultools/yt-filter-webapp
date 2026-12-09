@@ -55,6 +55,37 @@ st.markdown(
             color: rgba(128, 128, 128, 0.9);
             font-size: 0.85rem;
         }
+
+        .video-metadata {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.8rem;
+            margin-top: 0.2rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .metadata-column {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        .metadata-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.1rem;
+        }
+
+        .metadata-label {
+            font-size: 0.75rem;
+            color: rgba(128, 128, 128, 0.9);
+        }
+
+        .metadata-value {
+            font-size: 0.9rem;
+            font-weight: 600;
+            line-height: 1.2;
+        }
     </style>
     """,
     unsafe_allow_html=True
@@ -153,10 +184,15 @@ else:
 
     # consigue titulo de playlist
     playlist_id = st.session_state.get("playlist_id")
-    if playlist and playlist.get("items") and playlist_id:
+
+    if not cuadricula_df.empty and playlist_id:
         st.subheader(fun.fetch_playlist_title(api_key, playlist_id))
 
-
+    if cuadricula_df.empty:
+        st.info("No se encontraron vídeos que coincidan con la búsqueda.")
+    else:
+        st.caption(f"Vídeos encontrados: {len(cuadricula_df)}")
+    
     #divición de los videos en filas
     for start in range(0, len(cuadricula_df), NUM_COLUMNS):
             
@@ -203,26 +239,46 @@ else:
                         st.caption(f"Posición: {int(position) + 1}")
                    
                     #información adicional del video
-                    #Nombre de la categoría, canal, duración, número de visualizaciones,
-                    #número de likes, fecha de publicación y fecha de añadido a la playlist
-
-                    channel = video.get("channel")
+                    
                     duration = ui.format_duration(video.get("duration"))
                     views = ui.format_number(video.get("views"))
                     likes = ui.format_number(video.get("likes"))
                     published = ui.format_date(video.get("published"))
                     added = ui.format_date(video.get("added"))
 
-                    if pd.notna(channel) and channel:
-                        st.caption(f"Canal: {channel}")
+                    st.divider()
 
-                    st.caption(f"Duración: {duration}")
-                    st.caption(f"Visualizaciones: {views}")
-                    st.caption(f"Likes: {likes}")
-                    st.caption(f"Publicado: {published}")
-                    st.caption(f"Añadido a la playlist: {added}")
-                        
-                    #enlace del video
+                    metadata_html = f"""
+                    <div class="video-metadata">
+                    <div class="metadata-column">
+                    <div class="metadata-item">
+                    <span class="metadata-label">Duración</span>
+                    <span class="metadata-value">{html.escape(str(duration))}</span>
+                    </div>
+                    <div class="metadata-item">
+                    <span class="metadata-label">Likes</span>
+                    <span class="metadata-value">{html.escape(str(likes))}</span>
+                    </div>
+                    <div class="metadata-item">
+                    <span class="metadata-label">Publicado</span>
+                    <span class="metadata-value">{html.escape(str(published))}</span>
+                    </div>
+                    </div>
+                    <div class="metadata-column">
+                    <div class="metadata-item">
+                    <span class="metadata-label">Visitas</span>
+                    <span class="metadata-value">{html.escape(str(views))}</span>
+                    </div>
+                    <div class="metadata-item">
+                    <span class="metadata-label">Añadido</span>
+                    <span class="metadata-value">{html.escape(str(added))}</span>
+                    </div>
+                    </div>
+                    </div>
+                    """
+
+                    st.markdown(metadata_html, unsafe_allow_html=True)
+
                     url = video.get("url")
                     if pd.notna(url) and url:
                         st.link_button(
@@ -230,6 +286,7 @@ else:
                             url,
                             use_container_width=True
                         )
+
 #-----------footer-----------
 st.markdown(
     """
