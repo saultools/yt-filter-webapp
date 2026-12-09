@@ -157,13 +157,13 @@ def normalize(items: list[dict]) -> pd.DataFrame: # normalize crea el dataframe 
 
 # funciones para filtrar df por categoria y metadatos
 ORDEN = {
-    "Duración (más larga primero)": ("duration", True),
-    "Duración (más corta primero)": ("duration", False),
-    "Más likes": ("likes", True),
+    "Duración: más largos primero": ("duration", True),
+    "Duración: de cortos a largos": ("duration", False),
+    "De más likes a menos": ("likes", True),
     "Más vistos": ("views", True),
-    "Por canal, A-Z": ("channel", False),
-    "Nuevo a antiguo": ("published", True),
-    "Posición en la playlist": ("position", False),
+    "Por canal A-Z": ("channel", False),
+    "De nuevo a antiguo": ("published", True),
+    "Orden en que se añadió a la lista": ("position", False),
 }
 
 def duracion_a_segundos(iso):
