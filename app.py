@@ -183,9 +183,6 @@ else:
     if playlist and playlist.get("items") and playlist_id:
         st.markdown(f"### Lista - {fun.fetch_playlist_title(api_key, playlist_id)}")
 
-    if not cuadricula_df.empty and playlist_id:
-        st.subheader(fun.fetch_playlist_title(api_key, playlist_id))
-
     if cuadricula_df.empty:
         st.info("No se encontraron vídeos que coincidan con la búsqueda.")
     else:
